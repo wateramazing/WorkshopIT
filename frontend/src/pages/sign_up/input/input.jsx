@@ -1,16 +1,19 @@
 import "./input.css"
-export default function InputObraznic(props){
 
-    const {text, image, setThing} = props;
-
-
+export default function InputField({ text, image, setThing, type = "text", value }) {
     const handleChange = (e) => {
         setThing(e.target.value);
     }
-    return(
-    <div className="input-wrapper">
-        <img src={image} />
-        <input type="text" placeholder={text} onChange={handleChange}></input>
-    </div>
+
+    return (
+        <div className="input-wrapper">
+            <img src={image} alt={text} />
+            <input
+                type={type}
+                placeholder={text}
+                value={value}
+                onChange={handleChange}
+            />
+        </div>
     )
 }

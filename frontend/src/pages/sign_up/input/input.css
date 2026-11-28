@@ -1,19 +1,30 @@
-.input-wrapper{
-    height: 50px;
+.input-wrapper {
+    height: 45px;
     width: 100%;
     display: flex;
-    justify-content: space-around;
-    border-bottom: 2px solid white;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.8);
+    padding-bottom: 5px;
 }
 
-input{
-    height: 30%;
-    width: 80%;
-    border-width:0px;
-    border:none;
+.input-wrapper img {
+    height: 22px;
+    width: 22px;
+    object-fit: contain;
+}
+
+.input-wrapper input {
+    height: 100%;
+    width: 100%;
+    border: none;
+    outline: none;
     background: none;
+    color: white;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
 }
 
-img{
-    height: 70%;
+.input-wrapper input::placeholder {
+    color: rgba(255, 255, 255, 0.75);
 }

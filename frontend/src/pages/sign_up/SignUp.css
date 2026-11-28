@@ -1,54 +1,70 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
-.signup-container{
-    height: 500px;
-    width: 400px;
-    background-color: blue;
-    border-radius: 50px;
-}
-.title-wrapper{
-    color: white;
-    text-align: center;
-    font-family: Montserrat;
-    font-weight: 700;
-    font-style: Bold;
-    font-size: 24px;
-    leading-trim: NONE;
-    line-height: 100%;
-    letter-spacing: 0%;
-    text-align: center;
-    vertical-align: middle;
-    margin-top: 50px;
-}
-.inputs-wrapper{
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-    border: 2px solid red;
-    height: 50%;
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+
+.signup-container {
+    width: 480px;
+    max-width: 90vw;
+    background-color: #3B49DF;
+    border-radius: 35px;
+    padding: 45px 55px;
+    box-sizing: border-box;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    font-family: 'Montserrat', sans-serif;
 }
 
-.button-wrapper{
-    display:flex;
-    justify-content: center;
-    align-items: center;
-    height: 20%;
+.title-wrapper {
+    color: white;
+    text-align: center;
+    font-weight: 700;
+    font-size: 24px;
+    margin-bottom: 35px;
 }
-button{
-    width: 50%;
-    height: 50%;
+
+.title-wrapper p {
+    margin: 0;
+}
+
+.inputs-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.button-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.button-wrapper button {
+    width: 220px;
+    height: 48px;
     border: none;
     border-radius: 10px;
-    background-color:#322E33;;
+    background-color: #322E33;
     color: white;
-    font-family: Montserrat;
+    font-family: 'Montserrat', sans-serif;
     font-weight: 700;
-    font-style: Bold;
-    font-size: 24px;
-    leading-trim: NONE;
-    line-height: 100%;
-    letter-spacing: 0%;
-    text-align: center;
-    vertical-align: middle;
-    margin-top: 50px;
+    font-size: 20px;
     cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.button-wrapper button:hover {
+    background-color: #221f23;
+}
+
+.feedback-error {
+    color: #ffb3b3;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin: 5px 0 0 0;
+}
+
+.feedback-success {
+    color: #9effb8;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin: 5px 0 0 0;
 }
