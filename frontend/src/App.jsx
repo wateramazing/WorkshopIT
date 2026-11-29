@@ -5,6 +5,7 @@ import Navbar from './components/Navbar/Navbar.jsx'
 import HomePage from './pages/home/Home.jsx'
 import LoginPage from './pages/login/Login.jsx'
 import SignUpPage from './pages/sign_up/SignUp.jsx'
+import VlogsPage from './pages/vlogs/Vlogs.jsx'
 
 function App() {
   const [user, setUser] = useState(() => {
@@ -32,7 +33,7 @@ function App() {
             <Route path="/" element={<HomePage user={user} />} />
             <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
             <Route path="/register" element={<SignUpPage />} />
-            <Route path="/vlogs" element={<div style={{ padding: "60px", textAlign: "center" }}>Pagina de Vloguri (urmeaza)</div>} />
+            <Route path="/vlogs" element={<VlogsPage user={user} />} />
             <Route path="/profile" element={<div style={{ padding: "60px", textAlign: "center" }}>Pagina de Profil (urmeaza)</div>} />
           </Routes>
         </main>

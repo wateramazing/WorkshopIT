@@ -60,3 +60,26 @@
     cursor: pointer;
     font-family: 'Montserrat', sans-serif;
 }
+
+@media (max-width: 640px) {
+    .navbar {
+        padding: 0 14px;
+    }
+
+    .navbar-logo {
+        font-size: 17px;
+    }
+
+    .navbar-logo img {
+        height: 28px;
+    }
+
+    .navbar-links {
+        gap: 8px;
+    }
+
+    .nav-item {
+        font-size: 13px;
+        padding: 6px 10px;
+    }
+}
