@@ -10,6 +10,10 @@ export default function LoginPage({ onLogin }) {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [errorMessage, setErrorMessage] = useState("")
+    const [isForgotMode, setIsForgotMode] = useState(false)
+    const [resetEmail, setResetEmail] = useState("")
+    const [resetError, setResetError] = useState("")
+    const [resetSuccess, setResetSuccess] = useState("")
     const navigate = useNavigate()
 
     function handleLogin(e) {
@@ -36,6 +40,28 @@ export default function LoginPage({ onLogin }) {
         }
     }
 
+    function handleForgotSubmit(e) {
+        e.preventDefault()
+        setResetError("")
+        setResetSuccess("")
+
+        const trimmed = resetEmail.trim()
+        if (!trimmed || !trimmed.includes("@")) {
+            setResetError("Te rugam sa introduci o adresa de e-mail valida!")
+            return
+        }
+
+        setResetSuccess(`Link-ul de resetare a parolei a fost trimis la ${trimmed}!`)
+    }
+
+    function openForgotMode() {
+        setErrorMessage("")
+        setResetError("")
+        setResetSuccess("")
+        setResetEmail(email)
+        setIsForgotMode(true)
+    }
+
     return (
         <div className="auth-page">
             <svg
@@ -47,45 +73,82 @@ export default function LoginPage({ onLogin }) {
             </svg>
 
             <div className="auth-card">
-                <div className="auth-title">
-                    <p>Bine ai revenit<br />influencer IT!</p>
-                </div>
+                {!isForgotMode ? (
+                    <>
+                        <div className="auth-title">
+                            <p>Bine ai revenit<br />influencer IT!</p>
+                        </div>
 
-                <form className="auth-form" onSubmit={handleLogin}>
-                    <InputField
-                        text="E-mail"
-                        type="email"
-                        image={emailImage}
-                        value={email}
-                        setThing={setEmail}
-                    />
-                    <InputField
-                        text="Password"
-                        type="password"
-                        image={lockImage}
-                        value={password}
-                        setThing={setPassword}
-                    />
+                        <form className="auth-form" onSubmit={handleLogin}>
+                            <InputField
+                                text="E-mail"
+                                type="email"
+                                image={emailImage}
+                                value={email}
+                                setThing={setEmail}
+                            />
+                            <InputField
+                                text="Password"
+                                type="password"
+                                image={lockImage}
+                                value={password}
+                                setThing={setPassword}
+                            />
 
-                    {errorMessage && <p className="auth-error">{errorMessage}</p>}
+                            {errorMessage && <p className="auth-error">{errorMessage}</p>}
 
-                    <div className="auth-btn-wrapper">
-                        <button type="submit">Log in</button>
-                    </div>
-                </form>
+                            <div className="auth-btn-wrapper">
+                                <button type="submit">Log in</button>
+                            </div>
+                        </form>
 
-                <div className="auth-links">
-                    <button
-                        type="button"
-                        className="forgot-link"
-                        onClick={() => alert("Functionalitatea de resetare parola va fi legata la backend!")}
-                    >
-                        Forgot password
-                    </button>
-                    <p className="switch-auth-text">
-                        No account? Press here to <Link to="/register">sign up</Link>.
-                    </p>
-                </div>
+                        <div className="auth-links">
+                            <button
+                                type="button"
+                                className="forgot-link"
+                                onClick={openForgotMode}
+                            >
+                                Forgot password
+                            </button>
+                            <p className="switch-auth-text">
+                                No account? Press here to <Link to="/register">sign up</Link>.
+                            </p>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <div className="auth-title auth-title-forgot">
+                            <p>Forgot password</p>
+                        </div>
+
+                        <form className="auth-form" onSubmit={handleForgotSubmit}>
+                            <InputField
+                                text="E-mail"
+                                type="email"
+                                image={emailImage}
+                                value={resetEmail}
+                                setThing={setResetEmail}
+                            />
+
+                            {resetError && <p className="auth-error">{resetError}</p>}
+                            {resetSuccess && <p className="auth-success">{resetSuccess}</p>}
+
+                            <div className="auth-btn-wrapper auth-btn-wrapper-forgot">
+                                <button type="submit">Send</button>
+                            </div>
+                        </form>
+
+                        <div className="auth-links">
+                            <button
+                                type="button"
+                                className="forgot-link"
+                                onClick={() => setIsForgotMode(false)}
+                            >
+                                Back to Login
+                            </button>
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     )

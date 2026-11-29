@@ -118,3 +118,19 @@
     text-align: center;
     margin: 0;
 }
+
+.auth-success {
+    color: #9effb8;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0;
+}
+
+.auth-title-forgot {
+    margin-bottom: 44px;
+}
+
+.auth-btn-wrapper-forgot {
+    margin-top: 22px;
+}

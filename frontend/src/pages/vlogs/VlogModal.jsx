@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { getYouTubeEmbedUrl } from "./vlogsData.js"
 import { CloseXIcon, PlayTriangleIcon, TurtleLikeIcon } from "./VlogsIcons.jsx"
+import "./Vlogs.css"
 
 export default function VlogModal({
   vlog,
