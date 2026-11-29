@@ -1,0 +1,120 @@
+.auth-page {
+    position: relative;
+    width: 100%;
+    min-height: calc(100vh - 70px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow: clip;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.auth-bg-decor {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 94%;
+    max-width: 1280px;
+    height: 94%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.auth-card {
+    position: relative;
+    z-index: 2;
+    width: 480px;
+    max-width: 92vw;
+    background-color: #3B49DF;
+    border-radius: 35px;
+    padding: 42px 55px;
+    box-sizing: border-box;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.auth-title {
+    color: white;
+    text-align: center;
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 1.3;
+    margin-bottom: 32px;
+}
+
+.auth-title p {
+    margin: 0;
+}
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.auth-btn-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.auth-btn-wrapper button {
+    width: 220px;
+    height: 50px;
+    border: none;
+    border-radius: 10px;
+    background-color: #322E33;
+    color: white;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.auth-btn-wrapper button:hover {
+    background-color: #221f23;
+}
+
+.auth-links {
+    margin-top: 20px;
+    text-align: center;
+    color: white;
+    font-size: 13px;
+}
+
+.forgot-link {
+    background: none;
+    border: none;
+    color: white;
+    text-decoration: underline;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.switch-auth-text {
+    margin: 0;
+}
+
+.switch-auth-text a {
+    color: #9bb4ff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.switch-auth-text a:hover {
+    text-decoration: underline;
+}
+
+.auth-error {
+    color: #ffb3b3;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0;
+}

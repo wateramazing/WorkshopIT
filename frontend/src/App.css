@@ -1,6 +1,22 @@
-.container{
-  height: 100vh;
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: white;
+  overflow-x: clip;
+  touch-action: pan-x pan-y;
+}
+
+body {
+  display: block;
+}
+
+.app-layout {
+  min-height: 100vh;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column;
+}
+
+.app-content {
+  flex: 1;
 }

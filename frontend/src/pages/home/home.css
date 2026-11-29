@@ -1,0 +1,218 @@
+@import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap');
+
+.home-page {
+    width: 100%;
+    background-color: white;
+    overflow-x: clip;
+    font-family: 'Montserrat', sans-serif;
+}
+
+/* --- SECTIUNEA DE SUS --- */
+.hero-top {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    padding: 18px 20px 0 20px;
+    box-sizing: border-box;
+}
+
+.viewfinder-frame {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    aspect-ratio: 1200 / 560;
+    overflow: hidden;
+}
+
+.vf-corner {
+    position: absolute;
+    width: 7%;
+    height: 14%;
+    border-color: #666;
+    border-style: solid;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.vf-tl {
+    top: 1.5%;
+    left: 1.5%;
+    border-width: 1.5px 0 0 1.5px;
+    border-top-left-radius: 22px;
+}
+
+.vf-tr {
+    top: 1.5%;
+    right: 1.5%;
+    border-width: 1.5px 1.5px 0 0;
+    border-top-right-radius: 22px;
+}
+
+.vf-bl {
+    bottom: 2.5%;
+    left: 1.5%;
+    border-width: 0 0 1.5px 1.5px;
+    border-bottom-left-radius: 22px;
+}
+
+.vf-br {
+    bottom: 2.5%;
+    right: 1.5%;
+    border-width: 0 1.5px 1.5px 0;
+    border-bottom-right-radius: 22px;
+}
+
+.vf-tick {
+    position: absolute;
+    top: 38%;
+    height: 18%;
+    width: 1.5px;
+    background-color: #666;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.vf-tick-left {
+    left: 1.5%;
+}
+
+.vf-tick-right {
+    right: 1.5%;
+}
+
+.locked-el {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.top-turtle {
+    top: 3%;
+    left: 9%;
+    width: 23%;
+    height: auto;
+}
+
+.top-chars {
+    bottom: 0;
+    left: 8%;
+    width: 31%;
+    height: auto;
+}
+
+.top-phone {
+    bottom: 0;
+    right: 0.5%;
+    width: 34%;
+    height: auto;
+}
+
+.hero-center-brand {
+    position: absolute;
+    top: 41%;
+    left: 48%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 24%;
+}
+
+.hero-blue-logo {
+    width: 52%;
+    height: auto;
+}
+
+.hero-vlogs-word {
+    font-family: 'Permanent Marker', cursive;
+    font-size: clamp(22px, 4.4vw, 54px);
+    color: #222;
+    letter-spacing: 3px;
+    margin-top: 4%;
+    line-height: 1;
+}
+
+/* --- BANDA ALBASTRA --- */
+.hero-banner {
+    width: 100%;
+    background-color: #3B49DF;
+    color: white;
+    text-align: center;
+    padding: 32px 20px;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 4;
+}
+
+.hero-banner h2 {
+    margin: 0;
+    font-size: clamp(18px, 2.2vw, 27px);
+    font-weight: 700;
+    max-width: 680px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.35;
+}
+
+/* --- SECTIUNEA DE JOS (lipita pana la marginea de jos, zero spatiu) --- */
+.hero-bottom {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+.bottom-stage {
+    position: relative;
+    width: 100%;
+    max-width: 1280px;
+    aspect-ratio: 1280 / 540;
+}
+
+.bottom-phone {
+    bottom: 0;
+    left: 4%;
+    width: 37%;
+    height: auto;
+    transform: scaleX(-1);
+}
+
+.bottom-turtle {
+    top: 5%;
+    left: 46%;
+    width: 26%;
+    height: auto;
+}
+
+.bottom-chars {
+    bottom: 0;
+    right: -6%;
+    width: 31%;
+    height: auto;
+}
+
+.home-socials {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 35px;
+}
+
+.home-socials a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease;
+}
+
+.home-socials a:hover {
+    transform: scale(1.15);
+}
