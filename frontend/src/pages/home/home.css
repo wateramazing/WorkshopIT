@@ -139,11 +139,15 @@
     width: 100%;
     background-color: #3B49DF;
     color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     text-align: center;
     padding: 32px 20px;
     box-sizing: border-box;
-    position: relative;
-    z-index: 4;
+    position: sticky;
+    top: 0;
+    z-index: 50;
 }
 
 .hero-banner h2 {

@@ -45,39 +45,86 @@ export default function CreatePostModal({ user, onClose, onCreateVlog }) {
   }, [onClose])
 
   function handleFileSelect(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setError("")
-    setSelectedFileName(file.name)
+  const file = e.target.files?.[0]
+  if (!file) return
+  setError("")
+  setSelectedFileName(file.name)
 
-    if (file.type.startsWith("image/")) {
+  // Helper to generate thumbnail from a video file
+  const generateThumbnailFromVideo = (videoFile) => {
+    return new Promise((resolve) => {
+      const videoEl = document.createElement('video')
+      videoEl.preload = 'metadata'
+      videoEl.src = URL.createObjectURL(videoFile)
+      videoEl.muted = true
+      videoEl.onloadedmetadata = () => {
+        // Seek to 0.5 seconds (or half duration if shorter)
+        const seekTime = Math.min(0.5, videoEl.duration / 2)
+        videoEl.currentTime = seekTime
+      }
+      videoEl.onseeked = () => {
+        const canvas = document.createElement('canvas')
+        canvas.width = videoEl.videoWidth
+        canvas.height = videoEl.videoHeight
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height)
+        // Resize to max width 640px while preserving aspect ratio
+        const maxWidth = 640
+        let targetWidth = canvas.width
+        let targetHeight = canvas.height
+        if (canvas.width > maxWidth) {
+          targetWidth = maxWidth
+          targetHeight = Math.round((maxWidth / canvas.width) * canvas.height)
+        }
+        const resizedCanvas = document.createElement('canvas')
+        resizedCanvas.width = targetWidth
+        resizedCanvas.height = targetHeight
+        const rCtx = resizedCanvas.getContext('2d')
+        rCtx.drawImage(canvas, 0, 0, targetWidth, targetHeight)
+        const dataUrl = resizedCanvas.toDataURL('image/png')
+        // Cleanup object URLs
+        URL.revokeObjectURL(videoEl.src)
+        resolve(dataUrl)
+      }
+      // Fallback in case video cannot be processed
+      videoEl.onerror = () => resolve("")
+    })
+  }
+
+  if (file.type.startsWith("image/")) {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLocalThumbUrl(reader.result)
+        setLocalVideoUrl("")
+      }
+    }
+    reader.readAsDataURL(file)
+    return
+  }
+
+  if (file.type.startsWith("video/")) {
+    // Small videos stored as data URL, larger as object URL
+    if (file.size <= 1.8 * 1024 * 1024) {
       const reader = new FileReader()
-      reader.onload = () => {
+      reader.onload = async () => {
         if (typeof reader.result === "string") {
-          setLocalThumbUrl(reader.result)
-          setLocalVideoUrl("")
+          setLocalVideoUrl(reader.result)
+          // Generate thumbnail from the data URL video (needs a Blob)
+          const blob = new Blob([reader.result], { type: file.type })
+          const thumb = await generateThumbnailFromVideo(blob)
+          setLocalThumbUrl(thumb)
         }
       }
       reader.readAsDataURL(file)
-      return
+    } else {
+      const objUrl = URL.createObjectURL(file)
+      setLocalVideoUrl(objUrl)
+      // Generate thumbnail from object URL video
+      generateThumbnailFromVideo(file).then((thumb) => setLocalThumbUrl(thumb))
     }
-
-    if (file.type.startsWith("video/")) {
-      // Small videos can be stored as data URL; larger ones use a session object URL
-      if (file.size <= 1.8 * 1024 * 1024) {
-        const reader = new FileReader()
-        reader.onload = () => {
-          if (typeof reader.result === "string") {
-            setLocalVideoUrl(reader.result)
-            setLocalThumbUrl("")
-          }
-        }
-        reader.readAsDataURL(file)
-      } else {
-        setLocalVideoUrl(URL.createObjectURL(file))
-        setLocalThumbUrl("")
-      }
-    }
+    return
+  }
   }
 
   function handleSubmit(e) {

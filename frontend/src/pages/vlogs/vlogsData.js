@@ -138,6 +138,55 @@ const DEFAULT_VLOGS = [
  * Load vlogs from localStorage under key "vlogs", seeding 6 demo items if missing.
  */
 export function loadVlogs() {
+  // Perform migration of demo data if needed
+  // This runs on every load to ensure old demo posts are updated
+  try {
+    const raw = localStorage.getItem(VLOGS_STORAGE_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw);
+      if (Array.isArray(stored)) {
+        // Filter out the two posts to delete
+        const filtered = stored.filter(v =>
+          v.title !== "RAFFA & HAMPI VS USAIN BOLT VLOG IT #66" &&
+          v.title !== "BEHIND THE SCENES DEPLOYMENT VLOG IT #5"
+        );
+        // Update video URLs to Rick Roll for remaining posts
+        const updated = filtered.map(v => {
+          // Set YouTube ID to Rick Roll (dQw4w9WgXcQ) and clear other URLs
+          return {
+            ...v,
+            youtubeId: "dQw4w9WgXcQ",
+            videoUrl: null,
+            // Remove specific tags if present
+            tags: v.tags.filter(tag => {
+              if (v.title === "VLOG IT DE LA WORKSHOP" && tag === "Victoria") return false;
+              if (v.title === "NOAPTEA HACKATHONULUI VLOG IT #4" && tag === "CODE") return false;
+              return true;
+            })
+          };
+        });
+        // Save migrated data back
+        localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(updated));
+        return updated;
+      }
+    }
+  } catch (e) {
+    // If parsing fails, fall back to default seed
+  }
+  // Existing logic (fallback to defaults if none)
+  try {
+    const raw = localStorage.getItem(VLOGS_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed
+      }
+    }
+  } catch {}
+
+  localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(DEFAULT_VLOGS))
+  return DEFAULT_VLOGS
+
   try {
     const raw = localStorage.getItem(VLOGS_STORAGE_KEY)
     if (raw) {
