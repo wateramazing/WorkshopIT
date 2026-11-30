@@ -1,11 +1,15 @@
-export const VLOGS_STORAGE_KEY = "vlogs"
+export const VLOGS_STORAGE_KEY = "vlogs";
+
+// Local thumbnail assets
+import assesmentThumb from "../../assets/assesment-thumb.png";
+import evrikaThumb from "../../assets/evrika-thumb.png";
 
 const DEFAULT_VLOGS = [
   {
     id: "vlog-1",
     title: "ASSESMENT CENTER VLOG IT #1",
     youtubeId: "dQw4w9WgXcQ",
-    thumbnail: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80",
+    thumbnail: assesmentThumb,
     views: 200,
     createdAt: "2 days ago",
     tags: ["IT", "SEDINTA"],
@@ -13,26 +17,13 @@ const DEFAULT_VLOGS = [
       "Primul vlog din seria de Assessment Center a departamentului de IT! Vedem cum s-au pregătit colegii pentru recrutări, ce provocări tehnice au pregătit și atmosfera din culise după ședință.",
     likes: 100,
     likedBy: [],
-    comments: [
-      {
-        id: "c-101",
-        author: "Alexandru Popescu",
-        createdAt: "1 day ago",
-        text: "Super energie în echipă, abia aștept următoarele episoade!"
-      },
-      {
-        id: "c-102",
-        author: "Maria Ionescu",
-        createdAt: "20h ago",
-        text: "Cea mai tare ședință de până acum!"
-      }
-    ]
+    comments: [],
   },
   {
     id: "vlog-2",
     title: "EVRIKA VLOG IT #2",
     youtubeId: "M7lc1UVf-VE",
-    thumbnail: "https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=900&q=80",
+    thumbnail: assesmentThumb,
     views: 200,
     createdAt: "3 days ago",
     tags: ["IT", "EVRIKA"],
@@ -153,18 +144,24 @@ export function loadVlogs() {
         // Update video URLs to Rick Roll for remaining posts
         const updated = filtered.map(v => {
           // Set YouTube ID to Rick Roll (dQw4w9WgXcQ) and clear other URLs
-          return {
-            ...v,
-            youtubeId: "dQw4w9WgXcQ",
-            videoUrl: null,
-            // Remove specific tags if present
-            tags: v.tags.filter(tag => {
-              if (v.title === "VLOG IT DE LA WORKSHOP" && tag === "Victoria") return false;
-              if (v.title === "NOAPTEA HACKATHONULUI VLOG IT #4" && tag === "CODE") return false;
-              return true;
-            })
-          };
+          let newV = { ...v, youtubeId: "dQw4w9WgXcQ", videoUrl: null };
+          // Override thumbnails and clear comments for the two specific posts
+          if (newV.title === "ASSESMENT CENTER VLOG IT #1") {
+            newV.thumbnail = assesmentThumb;
+            newV.comments = [];
+          } else if (newV.title === "EVRIKA VLOG IT #2") {
+            newV.thumbnail = evrikaThumb;
+            newV.comments = [];
+          }
+          // Remove specific tags if present
+          newV.tags = newV.tags.filter(tag => {
+            if (newV.title === "VLOG IT DE LA WORKSHOP" && tag === "Victoria") return false;
+            if (newV.title === "NOAPTEA HACKATHONULUI VLOG IT #4" && tag === "CODE") return false;
+            return true;
+          });
+          return newV;
         });
+
         // Save migrated data back
         localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(updated));
         return updated;
