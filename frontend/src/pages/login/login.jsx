@@ -10,13 +10,14 @@ export default function LoginPage({ onLogin }) {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [errorMessage, setErrorMessage] = useState("")
+    const [isLoading, setIsLoading] = useState(false)
     const [isForgotMode, setIsForgotMode] = useState(false)
     const [resetEmail, setResetEmail] = useState("")
     const [resetError, setResetError] = useState("")
     const [resetSuccess, setResetSuccess] = useState("")
     const navigate = useNavigate()
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
         e.preventDefault()
         setErrorMessage("")
 
@@ -25,18 +26,42 @@ export default function LoginPage({ onLogin }) {
             return
         }
 
-        const savedUserRaw = localStorage.getItem("registeredUser")
-        if (!savedUserRaw) {
-            setErrorMessage("Nu exista niciun cont inregistrat. Creeaza un cont mai intai!")
-            return
-        }
+        try {
+            setIsLoading(true)
 
-        const savedUser = JSON.parse(savedUserRaw)
-        if (savedUser.email === email && savedUser.password === password) {
-            onLogin(savedUser)
+            // Trimitem email-ul și parola către backend
+            const response = await fetch("http://localhost:6969/api/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ email, password }),
+            })
+
+            const data = await response.json()
+
+            if (!response.ok) {
+                setErrorMessage(data.message || "Email sau parola incorecta!")
+                return
+            }
+
+            // Salvăm token-ul JWT primit de la server pentru rutele protejate (like, comment, create post)
+            localStorage.setItem("token", data.token)
+
+            // Păstrăm atât `username`, cât și `fullName` ca să fie compatibil cu toate componentele din UI
+            const loggedUser = {
+                ...data.user,
+                id: data.user.id || data.user._id,
+                fullName: data.user.username,
+            }
+
+            onLogin(loggedUser)
             navigate("/")
-        } else {
-            setErrorMessage("Email sau parola incorecta!")
+        } catch (error) {
+            console.error("Eroare rețea la login:", error)
+            setErrorMessage("Nu s-a putut contacta serverul. Verifica daca backend-ul este pornit!")
+        } finally {
+            setIsLoading(false)
         }
     }
 
@@ -98,7 +123,9 @@ export default function LoginPage({ onLogin }) {
                             {errorMessage && <p className="auth-error">{errorMessage}</p>}
 
                             <div className="auth-btn-wrapper">
-                                <button type="submit">Log in</button>
+                                <button type="submit" disabled={isLoading}>
+                                    {isLoading ? "Se incarca..." : "Log in"}
+                                </button>
                             </div>
                         </form>
 

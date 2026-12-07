@@ -1,215 +1,200 @@
-export const VLOGS_STORAGE_KEY = "vlogs";
-
+// Local thumbnail assets
 // Local thumbnail assets
 import assesmentThumb from "../../assets/assesment-thumb.png";
 import evrikaThumb from "../../assets/evrika-thumb.png";
+import workshopThumb from "../../assets/workshop-thumb.png";
 
-const DEFAULT_VLOGS = [
+export const API_VLOGS_URL = "http://localhost:6969/api/vlogs";
+
+// Postări demo inițiale (se folosesc automat dacă baza de date MongoDB este complet goală la prima pornire)
+const INITIAL_SEED_VLOGS = [
   {
-    id: "vlog-1",
     title: "ASSESMENT CENTER VLOG IT #1",
     youtubeId: "dQw4w9WgXcQ",
-    thumbnail: assesmentThumb,
+    thumbnail: "local:assesment",
     views: 200,
-    createdAt: "2 days ago",
     tags: ["IT", "SEDINTA"],
     description:
       "Primul vlog din seria de Assessment Center a departamentului de IT! Vedem cum s-au pregătit colegii pentru recrutări, ce provocări tehnice au pregătit și atmosfera din culise după ședință.",
-    likes: 100,
-    likedBy: [],
-    comments: [],
   },
   {
-    id: "vlog-2",
     title: "EVRIKA VLOG IT #2",
-    youtubeId: "M7lc1UVf-VE",
-    thumbnail: assesmentThumb,
+    youtubeId: "dQw4w9WgXcQ",
+    thumbnail: "local:evrika",
     views: 200,
-    createdAt: "3 days ago",
     tags: ["IT", "EVRIKA"],
     description:
       "Am ieșit din zona de confort la Evrika! O zi plină de idei noi, demo-uri rapide și momente amuzante alături de echipa de dezvoltare și organizare.",
-    likes: 30,
-    likedBy: [],
-    comments: [
-      {
-        id: "c-201",
-        author: "Radu Dumitru",
-        createdAt: "2 days ago",
-        text: "Foarte fain montajul!"
-      }
-    ]
   },
   {
-    id: "vlog-3",
     title: "VLOG IT DE LA WORKSHOP",
-    youtubeId: "ysz5S6PUM-U",
+    youtubeId: "dQw4w9WgXcQ",
     thumbnail: "https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=900&q=80",
     views: 500,
-    createdAt: "12h ago",
-    tags: ["Workshop", "IT", "Victoria"],
+    tags: ["Workshop", "IT"],
     description:
       "Recapitulare completă de la workshop-ul de frontend și arhitectură web! Discutăm despre React, state management, UI curat și ce am învățat împreună în sala de curs.",
-    likes: 99,
-    likedBy: [],
-    comments: [
-      {
-        id: "c-301",
-        author: "Elena Georgescu",
-        createdAt: "8h ago",
-        text: "Workshop-ul acesta a fost super util, mulțumim!"
-      },
-      {
-        id: "c-302",
-        author: "Vlad Marin",
-        createdAt: "5h ago",
-        text: "Big up pentru explicațiile clare!"
-      }
-    ]
   },
   {
-    id: "vlog-4",
-    title: "RAFFA & HAMPI VS USAIN BOLT VLOG IT #66",
-    youtubeId: "jNQXAC9IVRw",
-    thumbnail: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80",
-    views: 1000,
-    createdAt: "5 days ago",
-    tags: ["IT", "SPORT", "Raffa", "Hampi"],
-    description:
-      "Cine aleargă mai repede după un sprint de deployment? Raffa și Hampi au ieșit pe pistă la maraton să demonstreze că programatorii din departamentul IT au și rezistență, nu doar cod curat.",
-    likes: 300,
-    likedBy: [],
-    comments: [
-      {
-        id: "c-401",
-        author: "Andrei Stoica",
-        createdAt: "4 days ago",
-        text: "Record mondial neoficial în departament!"
-      }
-    ]
-  },
-  {
-    id: "vlog-5",
     title: "NOAPTEA HACKATHONULUI VLOG IT #4",
-    youtubeId: "aqz-KE-bpKQ",
+    youtubeId: "dQw4w9WgXcQ",
     thumbnail: "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80",
     views: 420,
-    createdAt: "1 week ago",
-    tags: ["IT", "HACKATHON", "CODE"],
+    tags: ["IT", "HACKATHON"],
     description:
       "24 de ore de cod, cafea și debugging live! Urmărește cum echipele au construit de la zero aplicații funcționale până la prezentarea finală de dimineață.",
-    likes: 64,
-    likedBy: [],
-    comments: [
-      {
-        id: "c-501",
-        author: "Ioana Stan",
-        createdAt: "6 days ago",
-        text: "Cafeaua de la 4 dimineața a salvat proiectul!"
-      }
-    ]
   },
-  {
-    id: "vlog-6",
-    title: "BEHIND THE SCENES DEPLOYMENT VLOG IT #5",
-    youtubeId: "tgbNymZ7vqY",
-    thumbnail: "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=900&q=80",
-    views: 185,
-    createdAt: "2 weeks ago",
-    tags: ["IT", "DEVOPS", "SEDINTA"],
-    description:
-      "Cum arată o lansare în producție fără emoții (sau aproape fără emoții). Checklist-uri, monitorizare și retro-ul de după release.",
-    likes: 42,
-    likedBy: [],
-    comments: []
-  }
-]
+];
 
 /**
- * Load vlogs from localStorage under key "vlogs", seeding 6 demo items if missing.
+ * Transformă un document Vlog primit din MongoDB în formatul așteptat de componentele React.
  */
-export function loadVlogs() {
-  // Perform migration of demo data if needed
-  // This runs on every load to ensure old demo posts are updated
-  try {
-    const raw = localStorage.getItem(VLOGS_STORAGE_KEY);
-    if (raw) {
-      const stored = JSON.parse(raw);
-      if (Array.isArray(stored)) {
-        // Filter out the two posts to delete
-        const filtered = stored.filter(v =>
-          v.title !== "RAFFA & HAMPI VS USAIN BOLT VLOG IT #66" &&
-          v.title !== "BEHIND THE SCENES DEPLOYMENT VLOG IT #5"
-        );
-        // Update video URLs to Rick Roll for remaining posts
-        const updated = filtered.map(v => {
-          // Set YouTube ID to Rick Roll (dQw4w9WgXcQ) and clear other URLs
-          let newV = { ...v, youtubeId: "dQw4w9WgXcQ", videoUrl: null };
-          // Override thumbnails and clear comments for the two specific posts
-          if (newV.title === "ASSESMENT CENTER VLOG IT #1") {
-            newV.thumbnail = assesmentThumb;
-            newV.comments = [];
-          } else if (newV.title === "EVRIKA VLOG IT #2") {
-            newV.thumbnail = evrikaThumb;
-            newV.comments = [];
-          }
-          // Remove specific tags if present
-          newV.tags = newV.tags.filter(tag => {
-            if (newV.title === "VLOG IT DE LA WORKSHOP" && tag === "Victoria") return false;
-            if (newV.title === "NOAPTEA HACKATHONULUI VLOG IT #4" && tag === "CODE") return false;
-            return true;
-          });
-          return newV;
-        });
-
-        // Save migrated data back
-        localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(updated));
-        return updated;
-      }
-    }
-  } catch (e) {
-    // If parsing fails, fall back to default seed
-  }
-  // Existing logic (fallback to defaults if none)
-  try {
-    const raw = localStorage.getItem(VLOGS_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed
-      }
-    }
-  } catch {}
-
-  localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(DEFAULT_VLOGS))
-  return DEFAULT_VLOGS
-
-  try {
-    const raw = localStorage.getItem(VLOGS_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed
-      }
-    }
-  } catch {
-    // Fallback to default seed if stored JSON is corrupted
+export function normalizeVlog(v) {
+  let resolvedThumbnail = v.thumbnail || "";
+  if (resolvedThumbnail === "local:assesment" || v.title === "ASSESMENT CENTER VLOG IT #1") {
+    resolvedThumbnail = assesmentThumb;
+  } else if (resolvedThumbnail === "local:evrika" || v.title === "EVRIKA VLOG IT #2") {
+    resolvedThumbnail = evrikaThumb;
+  } else if (resolvedThumbnail === "local:workshop" || v.title === "VLOG IT DE LA WORKSHOP") {
+    resolvedThumbnail = workshopThumb;
   }
 
-  localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(DEFAULT_VLOGS))
-  return DEFAULT_VLOGS
+  // În MongoDB, `likes` este un array de ObjectId-uri ale userilor care au dat like
+  const likedBy = Array.isArray(v.likes) ? v.likes.map((id) => String(id)) : [];
+
+  return {
+    ...v,
+    id: v._id || v.id,
+    thumbnail: resolvedThumbnail,
+    likes: likedBy.length,
+    likedBy,
+    createdAt: v.createdAt
+      ? new Date(v.createdAt).toLocaleDateString("ro-RO", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "Recent",
+    comments: Array.isArray(v.comments)
+      ? v.comments.map((c) => ({
+          id: c._id || c.id || `c-${Math.random()}`,
+          author: c.username || c.author || "Influencer IT",
+          text: c.text,
+          createdAt: c.createdAt
+            ? new Date(c.createdAt).toLocaleTimeString("ro-RO", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "Just now",
+        }))
+      : [],
+  };
 }
 
 /**
- * Persist updated vlogs array to localStorage.
+ * Helper pentru a lua token-ul JWT din localStorage
  */
-export function saveVlogs(vlogs) {
-  localStorage.setItem(VLOGS_STORAGE_KEY, JSON.stringify(vlogs))
+function getAuthHeaders() {
+  const token = localStorage.getItem("token");
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 }
 
 /**
- * Return an embeddable YouTube URL with autoplay enabled when playing.
+ * 1. GET /api/vlogs - Preia toate vlogurile din MongoDB
  */
+export async function fetchVlogsFromApi() {
+  const response = await fetch(API_VLOGS_URL);
+  if (!response.ok) {
+    throw new Error("Eroare la încărcarea vlogurilor de pe server.");
+  }
+  const data = await response.json();
+
+  // Dacă baza de date este goală, afișăm postările demo inițiale
+  if (Array.isArray(data) && data.length === 0) {
+    return INITIAL_SEED_VLOGS.map((item, index) =>
+      normalizeVlog({ ...item, _id: `demo-${index + 1}`, likes: [], comments: [] })
+    );
+  }
+
+  return data.map(normalizeVlog);
+}
+
+/**
+ * 2. POST /api/vlogs - Creează un vlog nou în MongoDB (necesită autentificare)
+ */
+export async function createVlogInApi(vlogPayload) {
+  const response = await fetch(API_VLOGS_URL, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(vlogPayload),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Eroare la crearea vlogului.");
+  }
+  return normalizeVlog(data);
+}
+
+/**
+ * 3. POST /api/vlogs/:id/view - Incrementează vizualizările în MongoDB
+ */
+export async function incrementVlogViewInApi(vlogId) {
+  const response = await fetch(`${API_VLOGS_URL}/${vlogId}/view`, {
+    method: "POST",
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  return normalizeVlog(data);
+}
+
+/**
+ * 4. POST /api/vlogs/:id/like - Dă sau scoate like în MongoDB (necesită autentificare)
+ */
+export async function toggleVlogLikeInApi(vlogId) {
+  const response = await fetch(`${API_VLOGS_URL}/${vlogId}/like`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Eroare la actualizarea like-ului.");
+  }
+  return normalizeVlog(data);
+}
+
+/**
+ * 5. POST /api/vlogs/:id/comments - Adaugă un comentariu în MongoDB (necesită autentificare)
+ */
+export async function addVlogCommentInApi(vlogId, text) {
+  const response = await fetch(`${API_VLOGS_URL}/${vlogId}/comments`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ text }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Eroare la adăugarea comentariului.");
+  }
+  return normalizeVlog(data);
+}
+
+/**
+ * 6. DELETE /api/vlogs/:id - Șterge un vlog din MongoDB (doar autorul lui poate șterge)
+ */
+export async function deleteVlogInApi(vlogId) {
+  const response = await fetch(`${API_VLOGS_URL}/${vlogId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Eroare la ștergerea vlogului.");
+  }
+  return data;
+}
 export function getYouTubeEmbedUrl(youtubeId) {
-  return `https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`
+  return `https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`;
 }

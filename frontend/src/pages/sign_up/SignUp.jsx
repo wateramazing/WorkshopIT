@@ -18,9 +18,10 @@ export default function SignUpPage() {
 
     const [errorMessage, setErrorMessage] = useState("")
     const [successMessage, setSuccessMessage] = useState("")
+    const [isLoading, setIsLoading] = useState(false)
     const navigate = useNavigate()
 
-    function handleSignUp(e) {
+    async function handleSignUp(e) {
         e.preventDefault()
         setErrorMessage("")
         setSuccessMessage("")
@@ -30,24 +31,51 @@ export default function SignUpPage() {
             return
         }
 
+        if (password.length < 6) {
+            setErrorMessage("Parola trebuie sa aiba cel putin 6 caractere!")
+            return
+        }
+
         if (password !== confirmPassword) {
             setErrorMessage("Parolele nu coincid!")
             return
         }
 
-        const newUser = {
-            fullName,
-            telephone,
-            email,
-            password
+        try {
+            setIsLoading(true)
+
+            // Trimitem cererea POST către backend-ul tău Express
+            const response = await fetch("http://localhost:6969/api/auth/register", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    username: fullName, // Backend-ul așteaptă câmpul `username`
+                    email,
+                    password,
+                }),
+            })
+
+            const data = await response.json()
+
+            // Dacă serverul a răspuns cu eroare (ex: 400 - email deja folosit)
+            if (!response.ok) {
+                setErrorMessage(data.message || "Eroare la crearea contului!")
+                return
+            }
+
+            setSuccessMessage("Cont creat cu succes in MongoDB! Te redirectionam spre Login...")
+
+            setTimeout(() => {
+                navigate("/login")
+            }, 1200)
+        } catch (error) {
+            console.error("Eroare rețea la register:", error)
+            setErrorMessage("Nu s-a putut contacta serverul. Verifica daca backend-ul este pornit!")
+        } finally {
+            setIsLoading(false)
         }
-
-        localStorage.setItem("registeredUser", JSON.stringify(newUser))
-        setSuccessMessage("Cont creat cu succes! Te redirectionam spre Login...")
-
-        setTimeout(() => {
-            navigate("/login")
-        }, 1200)
     }
 
     return (
@@ -105,7 +133,9 @@ export default function SignUpPage() {
                     {successMessage && <p className="feedback-success">{successMessage}</p>}
 
                     <div className="button-wrapper">
-                        <button type="submit">Sign up</button>
+                        <button type="submit" disabled={isLoading}>
+                            {isLoading ? "Se creeaza..." : "Sign up"}
+                        </button>
                     </div>
                 </form>
             </div>

@@ -4,12 +4,18 @@ import bgDecor from "../../assets/Group 218.png"
 import VlogCard from "./VlogCard.jsx"
 import VlogModal from "./VlogModal.jsx"
 import { FilterFunnelIcon, SearchIcon } from "./VlogsIcons.jsx"
-import { loadVlogs, saveVlogs } from "./vlogsData.js"
+import {
+  addVlogCommentInApi,
+  fetchVlogsFromApi,
+  incrementVlogViewInApi,
+  toggleVlogLikeInApi,
+} from "./vlogsData.js"
 import "./Vlogs.css"
 
 export default function VlogsPage({ user }) {
   const navigate = useNavigate()
-  const [vlogs, setVlogs] = useState(() => loadVlogs())
+  const [vlogs, setVlogs] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [tagQuery, setTagQuery] = useState("")
@@ -17,7 +23,31 @@ export default function VlogsPage({ user }) {
   const [activeVlogId, setActiveVlogId] = useState(null)
 
   const filterAnchorRef = useRef(null)
-  const userKey = user ? user.email || user.fullName || "logged-user" : null
+  const currentUserId = user ? String(user.id || user._id || "") : null
+
+  // Încărcăm vlogurile din MongoDB când se deschide pagina
+  useEffect(() => {
+    let isMounted = true
+    async function loadFromBackend() {
+      try {
+        setIsLoading(true)
+        const data = await fetchVlogsFromApi()
+        if (isMounted) {
+          setVlogs(data)
+        }
+      } catch (error) {
+        console.error("Eroare la preluarea vlogurilor:", error)
+      } finally {
+        if (isMounted) {
+          setIsLoading(false)
+        }
+      }
+    }
+    loadFromBackend()
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!isFilterOpen) return
@@ -78,72 +108,100 @@ export default function VlogsPage({ user }) {
   }, [vlogs, activeVlogId])
 
   function isVlogLikedByUser(vlog) {
-    if (!userKey) return false
-    return Array.isArray(vlog.likedBy) && vlog.likedBy.includes(userKey)
+    if (!currentUserId) return false
+    return Array.isArray(vlog.likedBy) && vlog.likedBy.includes(currentUserId)
   }
 
-  function handleOpenVlog(vlog) {
-    setVlogs((prev) => {
-      const updated = prev.map((item) =>
-        item.id === vlog.id ? { ...item, views: item.views + 1 } : item
-      )
-      saveVlogs(updated)
-      return updated
-    })
+  async function handleOpenVlog(vlog) {
     setActiveVlogId(vlog.id)
+
+    // Dacă este o postare demo locală, incrementăm doar în UI
+    if (String(vlog.id).startsWith("demo-")) {
+      setVlogs((prev) =>
+        prev.map((item) =>
+          item.id === vlog.id ? { ...item, views: item.views + 1 } : item
+        )
+      )
+      return
+    }
+
+    try {
+      const updatedVlog = await incrementVlogViewInApi(vlog.id)
+      if (updatedVlog) {
+        setVlogs((prev) =>
+          prev.map((item) => (item.id === vlog.id ? updatedVlog : item))
+        )
+      }
+    } catch (error) {
+      console.error("Eroare la actualizarea vizualizărilor:", error)
+    }
   }
 
-  function handleToggleLike(vlogId) {
+  async function handleToggleLike(vlogId) {
     if (!user) {
       navigate("/login")
       return
     }
 
-    setVlogs((prev) => {
-      const updated = prev.map((item) => {
-        if (item.id !== vlogId) return item
-        const likedBy = Array.isArray(item.likedBy) ? item.likedBy : []
-        const alreadyLiked = likedBy.includes(userKey)
-        const nextLikedBy = alreadyLiked
-          ? likedBy.filter((k) => k !== userKey)
-          : [...likedBy, userKey]
-        const nextLikes = Math.max(0, item.likes + (alreadyLiked ? -1 : 1))
-        return {
-          ...item,
-          likes: nextLikes,
-          likedBy: nextLikedBy
-        }
-      })
-      saveVlogs(updated)
-      return updated
-    })
+    if (String(vlogId).startsWith("demo-")) {
+      setVlogs((prev) =>
+        prev.map((item) => {
+          if (item.id !== vlogId) return item
+          const alreadyLiked = item.likedBy.includes(currentUserId)
+          const nextLikedBy = alreadyLiked
+            ? item.likedBy.filter((id) => id !== currentUserId)
+            : [...item.likedBy, currentUserId]
+          return {
+            ...item,
+            likes: nextLikedBy.length,
+            likedBy: nextLikedBy,
+          }
+        })
+      )
+      return
+    }
+
+    try {
+      const updatedVlog = await toggleVlogLikeInApi(vlogId)
+      setVlogs((prev) =>
+        prev.map((item) => (item.id === vlogId ? updatedVlog : item))
+      )
+    } catch (error) {
+      console.error("Eroare la like:", error)
+    }
   }
 
-  function handleAddComment(vlogId, text) {
+  async function handleAddComment(vlogId, text) {
     if (!user) {
       navigate("/login")
       return
     }
 
-    const newComment = {
-      id: `c-${Date.now()}`,
-      author: user.fullName || user.email || "Influencer IT",
-      createdAt: "Just now",
-      text
+    if (String(vlogId).startsWith("demo-")) {
+      const newComment = {
+        id: `c-${Date.now()}`,
+        author: user.fullName || user.username || user.email || "Influencer IT",
+        createdAt: "Just now",
+        text,
+      }
+      setVlogs((prev) =>
+        prev.map((item) =>
+          item.id === vlogId
+            ? { ...item, comments: [...item.comments, newComment] }
+            : item
+        )
+      )
+      return
     }
 
-    setVlogs((prev) => {
-      const updated = prev.map((item) => {
-        if (item.id !== vlogId) return item
-        const existingComments = Array.isArray(item.comments) ? item.comments : []
-        return {
-          ...item,
-          comments: [newComment, ...existingComments]
-        }
-      })
-      saveVlogs(updated)
-      return updated
-    })
+    try {
+      const updatedVlog = await addVlogCommentInApi(vlogId, text)
+      setVlogs((prev) =>
+        prev.map((item) => (item.id === vlogId ? updatedVlog : item))
+      )
+    } catch (error) {
+      console.error("Eroare la adăugarea comentariului:", error)
+    }
   }
 
   function toggleTagSelection(tag) {
@@ -242,7 +300,11 @@ export default function VlogsPage({ user }) {
             )}
           </div>
 
-          {filteredVlogs.length > 0 ? (
+          {isLoading ? (
+            <div className="vlogs-empty-state">
+              <p>Se încarcă vlogurile din baza de date...</p>
+            </div>
+          ) : filteredVlogs.length > 0 ? (
             <div className="vlogs-grid">
               {filteredVlogs.map((vlog) => (
                 <VlogCard

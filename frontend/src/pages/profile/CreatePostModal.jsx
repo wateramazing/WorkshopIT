@@ -25,9 +25,11 @@ export default function CreatePostModal({ user, onClose, onCreateVlog }) {
   const [videoLink, setVideoLink] = useState("")
   const [showLinkInput, setShowLinkInput] = useState(false)
   const [selectedFileName, setSelectedFileName] = useState("")
+  const [selectedVideoFile, setSelectedVideoFile] = useState(null)
   const [localVideoUrl, setLocalVideoUrl] = useState("")
   const [localThumbUrl, setLocalThumbUrl] = useState("")
   const [error, setError] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const fileInputRef = useRef(null)
 
@@ -45,89 +47,71 @@ export default function CreatePostModal({ user, onClose, onCreateVlog }) {
   }, [onClose])
 
   function handleFileSelect(e) {
-  const file = e.target.files?.[0]
-  if (!file) return
-  setError("")
-  setSelectedFileName(file.name)
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError("")
+    setSelectedFileName(file.name)
 
-  // Helper to generate thumbnail from a video file
-  const generateThumbnailFromVideo = (videoFile) => {
-    return new Promise((resolve) => {
-      const videoEl = document.createElement('video')
-      videoEl.preload = 'metadata'
-      videoEl.src = URL.createObjectURL(videoFile)
-      videoEl.muted = true
-      videoEl.onloadedmetadata = () => {
-        // Seek to 0.5 seconds (or half duration if shorter)
-        const seekTime = Math.min(0.5, videoEl.duration / 2)
-        videoEl.currentTime = seekTime
-      }
-      videoEl.onseeked = () => {
-        const canvas = document.createElement('canvas')
-        canvas.width = videoEl.videoWidth
-        canvas.height = videoEl.videoHeight
-        const ctx = canvas.getContext('2d')
-        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height)
-        // Resize to max width 640px while preserving aspect ratio
-        const maxWidth = 640
-        let targetWidth = canvas.width
-        let targetHeight = canvas.height
-        if (canvas.width > maxWidth) {
-          targetWidth = maxWidth
-          targetHeight = Math.round((maxWidth / canvas.width) * canvas.height)
+    const generateThumbnailFromVideo = (videoFile) => {
+      return new Promise((resolve) => {
+        const videoEl = document.createElement("video")
+        videoEl.preload = "metadata"
+        videoEl.src = URL.createObjectURL(videoFile)
+        videoEl.muted = true
+        videoEl.onloadedmetadata = () => {
+          const seekTime = Math.min(0.5, videoEl.duration / 2)
+          videoEl.currentTime = seekTime
         }
-        const resizedCanvas = document.createElement('canvas')
-        resizedCanvas.width = targetWidth
-        resizedCanvas.height = targetHeight
-        const rCtx = resizedCanvas.getContext('2d')
-        rCtx.drawImage(canvas, 0, 0, targetWidth, targetHeight)
-        const dataUrl = resizedCanvas.toDataURL('image/png')
-        // Cleanup object URLs
-        URL.revokeObjectURL(videoEl.src)
-        resolve(dataUrl)
-      }
-      // Fallback in case video cannot be processed
-      videoEl.onerror = () => resolve("")
-    })
-  }
+        videoEl.onseeked = () => {
+          const canvas = document.createElement("canvas")
+          canvas.width = videoEl.videoWidth
+          canvas.height = videoEl.videoHeight
+          const ctx = canvas.getContext("2d")
+          ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height)
 
-  if (file.type.startsWith("image/")) {
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setLocalThumbUrl(reader.result)
-        setLocalVideoUrl("")
-      }
+          const maxWidth = 640
+          let targetWidth = canvas.width
+          let targetHeight = canvas.height
+          if (canvas.width > maxWidth) {
+            targetWidth = maxWidth
+            targetHeight = Math.round((maxWidth / canvas.width) * canvas.height)
+          }
+          const resizedCanvas = document.createElement("canvas")
+          resizedCanvas.width = targetWidth
+          resizedCanvas.height = targetHeight
+          const rCtx = resizedCanvas.getContext("2d")
+          rCtx.drawImage(canvas, 0, 0, targetWidth, targetHeight)
+          const dataUrl = resizedCanvas.toDataURL("image/png")
+
+          URL.revokeObjectURL(videoEl.src)
+          resolve(dataUrl)
+        }
+        videoEl.onerror = () => resolve("")
+      })
     }
-    reader.readAsDataURL(file)
-    return
-  }
 
-  if (file.type.startsWith("video/")) {
-    // Small videos stored as data URL, larger as object URL
-    if (file.size <= 1.8 * 1024 * 1024) {
+    if (file.type.startsWith("image/")) {
+      setSelectedVideoFile(null)
+      setLocalVideoUrl("")
       const reader = new FileReader()
-      reader.onload = async () => {
+      reader.onload = () => {
         if (typeof reader.result === "string") {
-          setLocalVideoUrl(reader.result)
-          // Generate thumbnail from the data URL video (needs a Blob)
-          const blob = new Blob([reader.result], { type: file.type })
-          const thumb = await generateThumbnailFromVideo(blob)
-          setLocalThumbUrl(thumb)
+          setLocalThumbUrl(reader.result)
         }
       }
       reader.readAsDataURL(file)
-    } else {
+      return
+    }
+
+    if (file.type.startsWith("video/")) {
+      setSelectedVideoFile(file)
       const objUrl = URL.createObjectURL(file)
       setLocalVideoUrl(objUrl)
-      // Generate thumbnail from object URL video
       generateThumbnailFromVideo(file).then((thumb) => setLocalThumbUrl(thumb))
     }
-    return
-  }
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setError("")
 
@@ -138,32 +122,68 @@ export default function CreatePostModal({ user, onClose, onCreateVlog }) {
     }
 
     const ytId = extractYouTubeId(videoLink)
-    const directUrl = !ytId && videoLink.trim() ? videoLink.trim() : localVideoUrl || null
-    const parsedTags = parseTags(tagsText)
-    const thumbnail =
-      localThumbUrl ||
-      (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "")
-
-    const newVlog = {
-      id: `vlog-${Date.now()}`,
-      title: trimmedTitle.toUpperCase(),
-      youtubeId: ytId || (!directUrl ? "ysz5S6PUM-U" : null),
-      videoUrl: directUrl,
-      videoFileName: selectedFileName || "",
-      thumbnail,
-      views: 0,
-      createdAt: "Just now",
-      tags: parsedTags.length > 0 ? parsedTags : ["IT"],
-      description: description.trim() || "Vlog postat din contul de influencer IT.",
-      likes: 0,
-      likedBy: [],
-      comments: [],
-      authorEmail: user.email,
-      authorName: user.fullName || user.email
+    if (!selectedVideoFile && !videoLink.trim()) {
+      setError("Te rugăm să încarci un fișier video sau să introduci un link YouTube!")
+      return
     }
 
-    onCreateVlog(newVlog)
-    onClose()
+    try {
+      setIsSubmitting(true)
+
+      let uploadedVideoUrl = null
+
+      if (selectedVideoFile) {
+        const formData = new FormData()
+        formData.append("video", selectedVideoFile)
+
+        const token = localStorage.getItem("token")
+        const uploadRes = await fetch("http://localhost:6969/api/vlogs/upload", {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        })
+
+        // AICI este bucata actualizată care verifică răspunsul înainte de JSON.parse
+        const uploadText = await uploadRes.text()
+        let uploadData = {}
+        try {
+          uploadData = JSON.parse(uploadText)
+        } catch {
+          throw new Error(
+            uploadRes.status === 404
+              ? "Ruta /api/vlogs/upload lipsește din backend! Salvează vlogRoutes.js și repornește serverul."
+              : "Serverul a returnat un răspuns invalid la încărcarea videoclipului."
+          )
+        }
+
+        if (!uploadRes.ok) {
+          throw new Error(uploadData.message || "Eroare la încărcarea fișierului video.")
+        }
+        uploadedVideoUrl = uploadData.videoUrl
+      }
+
+      const directUrl = uploadedVideoUrl || (!ytId && videoLink.trim() ? videoLink.trim() : null)
+      const parsedTags = parseTags(tagsText)
+      const thumbnail =
+        localThumbUrl ||
+        (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "")
+
+      const vlogPayload = {
+        title: trimmedTitle.toUpperCase(),
+        youtubeId: ytId || null,
+        videoUrl: directUrl,
+        thumbnail,
+        tags: parsedTags.length > 0 ? parsedTags : ["IT"],
+        description: description.trim() || "Vlog postat din contul de influencer IT.",
+      }
+
+      await onCreateVlog(vlogPayload)
+      onClose()
+    } catch (err) {
+      setError(err.message || "Nu s-a putut publica vlogul. Verifică dacă ești logat!")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -184,7 +204,7 @@ export default function CreatePostModal({ user, onClose, onCreateVlog }) {
           <CloseXIcon />
         </button>
 
-        <form className="profile-modal-grid" onSubmit={handleSubmit}>
+        <form className="profile-modal-grid" onSubmit={handleSubmit} autoComplete="off">
           <div className="profile-upload-box">
             <input
               ref={fileInputRef}
@@ -277,8 +297,12 @@ export default function CreatePostModal({ user, onClose, onCreateVlog }) {
             {error && <p className="profile-modal-error">{error}</p>}
 
             <div className="profile-modal-actions">
-              <button type="submit" className="profile-dark-btn profile-post-btn">
-                Post vlog
+              <button
+                type="submit"
+                className="profile-dark-btn profile-post-btn"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Se încarcă videoclipul..." : "Post vlog"}
               </button>
             </div>
           </div>

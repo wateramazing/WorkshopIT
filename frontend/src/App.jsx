@@ -22,6 +22,7 @@ function App() {
   function handleLogout() {
     setUser(null)
     localStorage.removeItem("currentUser")
+    localStorage.removeItem("token")
   }
 
   function handleUpdateUser(updatedUser) {

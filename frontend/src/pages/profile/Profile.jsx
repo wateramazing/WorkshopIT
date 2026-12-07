@@ -2,7 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import bgDecor from "../../assets/Group 218.png"
 import VlogModal from "../vlogs/VlogModal.jsx"
 import { FilterFunnelIcon, PlayTriangleIcon } from "../vlogs/VlogsIcons.jsx"
-import { loadVlogs, saveVlogs } from "../vlogs/vlogsData.js"
+import {
+  addVlogCommentInApi,
+  createVlogInApi,
+  deleteVlogInApi,
+  fetchVlogsFromApi,
+  incrementVlogViewInApi,
+  toggleVlogLikeInApi,
+} from "../vlogs/vlogsData.js"
 import CreatePostModal from "./CreatePostModal.jsx"
 import ManageVlogModal from "./ManageVlogModal.jsx"
 import { CameraIcon, SmallPlayIcon, ThreeDotsIcon } from "./ProfileIcons.jsx"
@@ -32,9 +39,10 @@ function resizeAvatarToDataUrl(file) {
 }
 
 export default function ProfilePage({ user, onUpdateUser }) {
-  const [vlogs, setVlogs] = useState(() => loadVlogs())
+  const [vlogs, setVlogs] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
   const [isEditingProfile, setIsEditingProfile] = useState(false)
-  const [editedName, setEditedName] = useState(user?.fullName || "")
+  const [editedName, setEditedName] = useState(user?.fullName || user?.username || "")
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [manageVlogId, setManageVlogId] = useState(null)
   const [activeVlogId, setActiveVlogId] = useState(null)
@@ -46,7 +54,31 @@ export default function ProfilePage({ user, onUpdateUser }) {
   const avatarInputRef = useRef(null)
   const filterRef = useRef(null)
 
-  const userKey = user.email || user.fullName || "logged-user"
+  const currentUserId = String(user?.id || user?._id || "")
+
+  // Încărcăm vlogurile din MongoDB la deschiderea paginii de profil
+  useEffect(() => {
+    let isMounted = true
+    async function loadUserVlogs() {
+      try {
+        setIsLoading(true)
+        const data = await fetchVlogsFromApi()
+        if (isMounted) {
+          setVlogs(data)
+        }
+      } catch (error) {
+        console.error("Eroare la încărcarea vlogurilor în profil:", error)
+      } finally {
+        if (isMounted) {
+          setIsLoading(false)
+        }
+      }
+    }
+    loadUserVlogs()
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!isFilterOpen) return
@@ -59,9 +91,14 @@ export default function ProfilePage({ user, onUpdateUser }) {
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [isFilterOpen])
 
+  // Afișăm doar vlogurile create de utilizatorul logat (după ID-ul din MongoDB)
   const myVlogs = useMemo(() => {
-    return vlogs.filter((v) => v.authorEmail === user.email)
-  }, [vlogs, user.email])
+    return vlogs.filter(
+      (v) =>
+        (v.author && String(v.author) === currentUserId) ||
+        (v.authorEmail && v.authorEmail === user.email)
+    )
+  }, [vlogs, currentUserId, user.email])
 
   const myTags = useMemo(() => {
     const set = new Set()
@@ -110,87 +147,79 @@ export default function ProfilePage({ user, onUpdateUser }) {
     e.preventDefault()
     const trimmed = editedName.trim()
     if (!trimmed) return
-    onUpdateUser({ ...user, fullName: trimmed })
+    onUpdateUser({ ...user, fullName: trimmed, username: trimmed })
     setIsEditingProfile(false)
   }
 
-  function handleCreateVlog(newVlog) {
-    setVlogs((prev) => {
-      const updated = [newVlog, ...prev]
-      saveVlogs(updated)
-      return updated
-    })
+  // Trimite vlogul nou către POST /api/vlogs și îl adaugă în lista din profil
+  async function handleCreateVlog(vlogPayload) {
+    const createdVlog = await createVlogInApi(vlogPayload)
+    setVlogs((prev) => [createdVlog, ...prev])
   }
 
   function handleUpdateVlog(vlogId, updates) {
-    setVlogs((prev) => {
-      const updated = prev.map((item) =>
-        item.id === vlogId ? { ...item, ...updates } : item
-      )
-      saveVlogs(updated)
-      return updated
-    })
+    setVlogs((prev) =>
+      prev.map((item) => (item.id === vlogId ? { ...item, ...updates } : item))
+    )
   }
 
-  function handleDeleteVlog(vlogId) {
-    setVlogs((prev) => {
-      const updated = prev.filter((item) => item.id !== vlogId)
-      saveVlogs(updated)
-      return updated
-    })
+  // Șterge vlogul din MongoDB prin DELETE /api/vlogs/:id
+  async function handleDeleteVlog(vlogId) {
+    try {
+      if (!String(vlogId).startsWith("demo-")) {
+        await deleteVlogInApi(vlogId)
+      }
+      setVlogs((prev) => prev.filter((item) => item.id !== vlogId))
+    } catch (error) {
+      console.error("Eroare la ștergerea vlogului:", error)
+      alert(error.message || "Nu s-a putut șterge vlogul.")
+    }
   }
 
-  function handleOpenVlog(vlog) {
-    setVlogs((prev) => {
-      const updated = prev.map((item) =>
-        item.id === vlog.id ? { ...item, views: item.views + 1 } : item
-      )
-      saveVlogs(updated)
-      return updated
-    })
+  async function handleOpenVlog(vlog) {
     setActiveVlogId(vlog.id)
-  }
 
-  function handleToggleLike(vlogId) {
-    setVlogs((prev) => {
-      const updated = prev.map((item) => {
-        if (item.id !== vlogId) return item
-        const likedBy = Array.isArray(item.likedBy) ? item.likedBy : []
-        const alreadyLiked = likedBy.includes(userKey)
-        const nextLikedBy = alreadyLiked
-          ? likedBy.filter((k) => k !== userKey)
-          : [...likedBy, userKey]
-        return {
-          ...item,
-          likes: Math.max(0, item.likes + (alreadyLiked ? -1 : 1)),
-          likedBy: nextLikedBy
-        }
-      })
-      saveVlogs(updated)
-      return updated
-    })
-  }
-
-  function handleAddComment(vlogId, text) {
-    const newComment = {
-      id: `c-${Date.now()}`,
-      author: user.fullName || user.email || "Influencer IT",
-      createdAt: "Just now",
-      text
+    if (String(vlog.id).startsWith("demo-")) {
+      setVlogs((prev) =>
+        prev.map((item) =>
+          item.id === vlog.id ? { ...item, views: item.views + 1 } : item
+        )
+      )
+      return
     }
 
-    setVlogs((prev) => {
-      const updated = prev.map((item) => {
-        if (item.id !== vlogId) return item
-        const existingComments = Array.isArray(item.comments) ? item.comments : []
-        return {
-          ...item,
-          comments: [newComment, ...existingComments]
-        }
-      })
-      saveVlogs(updated)
-      return updated
-    })
+    try {
+      const updatedVlog = await incrementVlogViewInApi(vlog.id)
+      if (updatedVlog) {
+        setVlogs((prev) =>
+          prev.map((item) => (item.id === vlog.id ? updatedVlog : item))
+        )
+      }
+    } catch (error) {
+      console.error("Eroare la actualizarea vizualizărilor:", error)
+    }
+  }
+
+  async function handleToggleLike(vlogId) {
+    try {
+      const updatedVlog = await toggleVlogLikeInApi(vlogId)
+      setVlogs((prev) =>
+        prev.map((item) => (item.id === vlogId ? updatedVlog : item))
+      )
+    } catch (error) {
+      console.error("Eroare la like:", error)
+    }
+  }
+
+  async function handleAddComment(vlogId, text) {
+    try {
+      const updatedVlog = await addVlogCommentInApi(vlogId, text)
+      setVlogs((prev) =>
+        prev.map((item) => (item.id === vlogId ? updatedVlog : item))
+      )
+    } catch (error) {
+      console.error("Eroare la adăugarea comentariului:", error)
+    }
   }
 
   const hasActiveFilter = filterQuery.trim().length > 0 || selectedTag.length > 0
@@ -226,7 +255,7 @@ export default function ProfilePage({ user, onUpdateUser }) {
             {user.avatar ? (
               <img
                 src={user.avatar}
-                alt={user.fullName || "Avatar"}
+                alt={user.fullName || user.username || "Avatar"}
                 className="profile-avatar-img"
               />
             ) : (
@@ -236,7 +265,9 @@ export default function ProfilePage({ user, onUpdateUser }) {
 
           <div className="profile-user-info">
             {!isEditingProfile ? (
-              <h1 className="profile-username">{user.fullName || user.email}</h1>
+              <h1 className="profile-username">
+                {user.fullName || user.username || user.email}
+              </h1>
             ) : (
               <form className="profile-edit-form" onSubmit={handleSaveProfileName}>
                 <input
@@ -255,7 +286,7 @@ export default function ProfilePage({ user, onUpdateUser }) {
                     type="button"
                     className="profile-cancel-btn"
                     onClick={() => {
-                      setEditedName(user.fullName || "")
+                      setEditedName(user.fullName || user.username || "")
                       setIsEditingProfile(false)
                     }}
                   >
@@ -275,7 +306,7 @@ export default function ProfilePage({ user, onUpdateUser }) {
                   type="button"
                   className="profile-dark-btn profile-edit-btn"
                   onClick={() => {
-                    setEditedName(user.fullName || "")
+                    setEditedName(user.fullName || user.username || "")
                     setIsEditingProfile(true)
                   }}
                 >
@@ -355,7 +386,11 @@ export default function ProfilePage({ user, onUpdateUser }) {
             </div>
           </div>
 
-          {filteredMyVlogs.length > 0 ? (
+          {isLoading ? (
+            <div className="profile-empty-vlogs">
+              <p>Se încarcă vlogurile tale...</p>
+            </div>
+          ) : filteredMyVlogs.length > 0 ? (
             <div className="profile-vlogs-grid">
               {filteredMyVlogs.map((vlog) => (
                 <article key={vlog.id} className="profile-vlog-card">
@@ -449,7 +484,7 @@ export default function ProfilePage({ user, onUpdateUser }) {
           user={user}
           isLiked={
             Array.isArray(activeVlog.likedBy) &&
-            activeVlog.likedBy.includes(userKey)
+            activeVlog.likedBy.includes(currentUserId)
           }
           onClose={() => setActiveVlogId(null)}
           onToggleLike={handleToggleLike}
